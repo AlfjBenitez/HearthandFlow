@@ -1,0 +1,10 @@
+<script setup lang="ts">
+usePageMeta('Payment status', 'Check the status of your Hearth & Flow Stripe Checkout session.')
+const route=useRoute()
+const sessionId=computed(()=>typeof route.query.session_id==='string'?route.query.session_id:'')
+const {data,error,pending,refresh}=await useFetch<{paymentStatus:string;checkoutStatus:string;amount:number;currency:string;reference:string}>('/api/stripe',{query:{session_id:sessionId},immediate:!!sessionId.value})
+const paid=computed(()=>data.value?.paymentStatus==='paid')
+</script>
+<template>
+  <main><PageHero code="04.1" title="Payment status." lead="Thank you for returning. Your payment status is retrieved from Stripe, not assumed from the redirect."/><section class="section-pad"><div class="shell status-container"><div class="status-card"><p class="eyebrow orange">CHECKOUT SESSION STATUS</p><h2 v-if="pending">Checking with Stripe…</h2><h2 v-else-if="error||!sessionId">Unable to verify this session.</h2><h2 v-else-if="paid">Stripe reports payment received.</h2><h2 v-else>Payment not yet confirmed.</h2><p v-if="paid">Stripe currently reports the payment as paid. Keep your confirmation and reference for your records.</p><p v-else-if="!error && data">Your checkout may be complete while a Bacs Direct Debit is still processing. This is not a receipt or proof of cleared funds.</p><p v-else>Confirm the return link or contact the business using your agreed reference. Never send card details by email.</p><div v-if="data" class="status-details"><div><span>REFERENCE</span><strong>{{data.reference || 'Not supplied'}}</strong></div><div><span>AMOUNT</span><strong>{{new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(data.amount/100)}}</strong></div><div><span>STRIPE PAYMENT STATUS</span><strong>{{data.paymentStatus}}</strong></div></div><div class="status-actions"><button v-if="sessionId" @click="refresh()" class="button button-outline" type="button">CHECK AGAIN ↻</button><NuxtLink to="/contact" class="button button-dark">CONTACT SUPPORT ↗</NuxtLink></div></div></div></section></main>
+</template>
